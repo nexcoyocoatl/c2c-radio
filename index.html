@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Coast to Coast AM — Late Night Radio</title>
+<style>
+  :root {
+    --wood-1: #6b3a1f; --wood-2: #8a4d27; --wood-3: #4e2914;
+    --cream: #f3e6c4; --cream-dark: #d9c79a; --ink: #3a2a18;
+    --amber: #ffb347; --amber-dim: #7a5320; --red: #e0402a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: radial-gradient(ellipse at 50% 30%, #1d2340 0%, #0b0d1a 60%, #05060c 100%);
+    color: var(--cream);
+    font-family: Georgia, 'Times New Roman', serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; overflow-x: hidden; user-select: none;
+  }
+  /* tiny stars in the night sky */
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; opacity: .55;
+    background-image:
+      radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 28% 72%, #cde 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 44% 12%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 63% 33%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 81% 64%, #dde 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 90% 15%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 7% 88%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 55% 90%, #cde 50%, transparent 51%);
+  }
+
+  h1.title {
+    font-weight: normal; letter-spacing: .25em; font-size: clamp(13px, 2.2vw, 18px);
+    color: #9fb0d8; margin: 0 0 18px; text-transform: uppercase; text-align: center;
+  }
+  h1.title b { color: var(--amber); font-weight: normal; }
+
+  /* ---------- the radio ---------- */
+  .radio {
+    position: relative; width: min(94vw, 720px);
+    padding: 22px 22px 18px; border-radius: 34px 34px 22px 22px;
+    background:
+      repeating-linear-gradient(97deg, rgba(0,0,0,.08) 0 2px, transparent 2px 9px),
+      repeating-linear-gradient(93deg, rgba(255,255,255,.04) 0 1px, transparent 1px 13px),
+      linear-gradient(180deg, var(--wood-2), var(--wood-1) 55%, var(--wood-3));
+    box-shadow: 0 30px 60px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.18), inset 0 -6px 12px rgba(0,0,0,.35);
+  }
+  .radio::after { /* little feet */
+    content: ''; position: absolute; left: 12%; right: 12%; bottom: -10px; height: 10px;
+    background: linear-gradient(90deg, #2a160a 0 9%, transparent 9% 91%, #2a160a 91%);
+    border-radius: 0 0 6px 6px;
+  }
+  .face { display: grid; grid-template-columns: 38% 1fr; gap: 18px; }
+
+  .grille {
+    border-radius: 18px; min-height: 230px; position: relative; overflow: hidden;
+    background:
+      radial-gradient(circle, rgba(0,0,0,.55) 1.2px, transparent 1.6px) 0 0 / 7px 7px,
+      linear-gradient(160deg, #c9b48a, #a8936a);
+    box-shadow: inset 0 0 0 4px #3c200f, inset 0 0 0 7px #b88a4e, inset 0 6px 16px rgba(0,0,0,.45);
+  }
+  .grille .badge {
+    position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+    background: linear-gradient(#e9d7a8, #c6ad74); color: #4b3416;
+    font-size: 11px; letter-spacing: .3em; padding: 4px 10px 4px 13px; border-radius: 4px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 2px 3px rgba(0,0,0,.4);
+  }
+  .grille .pulse { /* speaker cone breathing while audio plays */
+    position: absolute; inset: 22% 18% 30%; border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,0,0,.18), transparent 65%);
+    opacity: 0; transition: opacity .6s;
+  }
+  .radio.playing .grille .pulse { opacity: 1; animation: breathe 1.4s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.06); } }
+
+  .right { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+  /* dial window */
+  .dial {
+    position: relative; height: 110px; border-radius: 14px; overflow: hidden;
+    background: linear-gradient(180deg, var(--cream), var(--cream-dark));
+    box-shadow: inset 0 0 0 4px #3c200f, inset 0 0 0 6px #c79a5c, inset 0 8px 14px rgba(0,0,0,.25);
+    color: var(--ink); transition: filter .6s, box-shadow .6s;
+    filter: brightness(.55) saturate(.6);
+  }
+  .radio.on .dial {
+    filter: none;
+    box-shadow: inset 0 0 0 4px #3c200f, inset 0 0 0 6px #c79a5c, inset 0 8px 14px rgba(0,0,0,.18), inset 0 0 40px rgba(255,180,80,.55);
+  }
+  .dial .band { position: absolute; left: 6%; right: 6%; top: 18px; height: 40px; }
+  .dial .tick { position: absolute; bottom: 0; width: 1px; background: var(--ink); }
+  .dial .num { position: absolute; top: -2px; transform: translateX(-50%); font-size: 13px; }
+  .dial .label { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 11px; letter-spacing: .35em; color: #6b5436; }
+  .dial .label b { color: var(--red); font-weight: normal; }
+  .needle {
+    position: absolute; top: 10px; bottom: 8px; width: 3px; margin-left: -1px;
+    background: var(--red); box-shadow: 0 0 4px rgba(224,64,42,.7);
+    transition: left .6s ease-in-out;
+  }
+  /* one mark per broadcast on the air */
+  .dial .marks { position: absolute; left: 6%; right: 6%; top: 62px; height: 12px; }
+  .dial .mark { position: absolute; top: 0; width: 12px; height: 12px; margin-left: -6px; cursor: pointer; }
+  .dial .mark::after {
+    content: ''; position: absolute; left: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%;
+    background: #8b6b3d;
+  }
+  .dial .mark:hover::after { background: #5a3d18; }
+  .dial .mark.here::after { background: var(--red); box-shadow: 0 0 4px rgba(224,64,42,.7); }
+
+  /* amber display */
+  .display {
+    background: #140c04; border-radius: 8px; padding: 9px 12px; min-height: 58px;
+    box-shadow: inset 0 0 0 2px #2b1a0a, inset 0 3px 8px rgba(0,0,0,.8);
+    font-family: 'Courier New', monospace; color: var(--amber-dim); font-size: 14px; line-height: 1.35;
+    overflow: hidden; position: relative;
+  }
+  .radio.on .display { color: var(--amber); text-shadow: 0 0 6px rgba(255,170,60,.55); }
+  .display .row1 { white-space: nowrap; overflow: hidden; }
+  .display .row1 span { display: inline-block; padding-left: 0; }
+  .display .row1 span.scroll { animation: marquee var(--marq, 14s) linear infinite; }
+  @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(var(--marq-dist, -100%)); } }
+  .display .row2 { display: flex; justify-content: space-between; font-size: 12px; opacity: .85; margin-top: 3px; }
+
+  /* knobs + lamp */
+  .controls-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .knob {
+    width: 58px; height: 58px; border-radius: 50%; cursor: pointer; position: relative; flex: none;
+    background: radial-gradient(circle at 35% 30%, #f1e2bd, #b99a62 60%, #7a5d31);
+    box-shadow: 0 4px 6px rgba(0,0,0,.45), inset 0 -3px 5px rgba(0,0,0,.3);
+    transition: transform .35s cubic-bezier(.3,1.5,.5,1);
+    touch-action: none; /* let fingers turn it instead of scrolling the page */
+  }
+  .knob.dragging { transition: none; cursor: grabbing; }
+
+  /* LIVE / TAPE slide switch */
+  .modesw { display: flex; align-items: center; gap: 5px; margin-top: 6px; cursor: pointer; font-size: 9px; letter-spacing: .15em; }
+  .modesw b {
+    position: relative; width: 30px; height: 14px; border-radius: 7px; background: #2a160a;
+    box-shadow: inset 0 2px 3px rgba(0,0,0,.6);
+  }
+  .modesw b::after {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%;
+    background: linear-gradient(#f3e3bb, #cdb27a); transition: left .2s;
+  }
+  .radio.tape .modesw b::after { left: 18px; }
+  .modesw span { opacity: .45; transition: opacity .2s; }
+  .radio:not(.tape) .modesw span:first-child, .radio.tape .modesw span:last-child { opacity: 1; }
+
+  /* seekbar: only in TAPE mode */
+  .seek { display: none; width: 100%; margin: 6px 0 0; height: 14px; background: transparent; cursor: pointer; accent-color: var(--amber); }
+  .radio.tape .seek { display: block; }
+  .seek:disabled { cursor: default; opacity: .4; }
+  .dial.dragging .needle { transition: none; }
+  .knob::after { content: ''; position: absolute; left: 50%; top: 6px; width: 4px; height: 14px; margin-left: -2px; border-radius: 2px; background: #4b3416; }
+  .knob-wrap { text-align: center; font-size: 10px; letter-spacing: .25em; color: #e9d2a6; }
+  .knob-wrap div:last-child { margin-top: 5px; }
+  .lamp { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; letter-spacing: .25em; color: #e9d2a6; }
+  .lamp i {
+    width: 16px; height: 16px; border-radius: 50%; background: #4a1510;
+    box-shadow: inset 0 -2px 3px rgba(0,0,0,.5); transition: background .4s, box-shadow .4s;
+  }
+  .radio.on .lamp i { background: #ff6a3c; box-shadow: 0 0 12px #ff5a2c, inset 0 -2px 3px rgba(0,0,0,.3); }
+  .radio.on:not(.playing) .lamp i { animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { background: #4a1510; box-shadow: none; } }
+
+  /* button row (like the TV remote strip) */
+  .buttons { display: flex; gap: 8px; margin-top: 16px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    font-family: inherit; font-size: 12px; letter-spacing: .15em; cursor: pointer;
+    color: #3b2712; background: linear-gradient(#f3e3bb, #cdb27a); border: 0;
+    padding: 9px 13px; border-radius: 7px; min-width: 70px;
+    box-shadow: 0 3px 0 #6e4f24, 0 5px 8px rgba(0,0,0,.4);
+  }
+  .btn:active, .btn.pressed { transform: translateY(2px); box-shadow: 0 1px 0 #6e4f24, 0 2px 4px rgba(0,0,0,.4); }
+  .btn.power { color: #b3261a; font-weight: bold; }
+
+  /* on-screen message (volume etc.) */
+  .osd {
+    position: absolute; left: 50%; top: -38px; transform: translateX(-50%);
+    background: rgba(10,10,20,.85); color: var(--amber); font-family: 'Courier New', monospace;
+    padding: 5px 12px; border-radius: 6px; font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none; white-space: nowrap;
+  }
+  .osd.show { opacity: 1; }
+
+  /* ---------- menu (filters) ---------- */
+  .menu {
+    width: min(94vw, 720px); margin-top: 22px; border-radius: 14px; padding: 16px 18px 14px;
+    background: linear-gradient(var(--cream), var(--cream-dark)); color: var(--ink);
+    box-shadow: 0 14px 30px rgba(0,0,0,.5);
+    display: none;
+  }
+  .menu.open { display: block; animation: drop .25s ease-out; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
+  .menu h2 { font-size: 12px; letter-spacing: .3em; font-weight: normal; margin: 10px 0 7px; display: flex; justify-content: space-between; color: #6b5436; }
+  .menu h2:first-child { margin-top: 0; }
+  .menu h2 span { letter-spacing: .05em; font-size: 12px; }
+  .menu h2 a { color: #8a3a1a; cursor: pointer; text-decoration: underline; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font-family: inherit; font-size: 13px; border: 1px solid #8b6b3d; background: #fff6dc; color: var(--ink);
+    padding: 4px 10px; border-radius: 14px; cursor: pointer;
+  }
+  .chip.off { background: transparent; color: #9a8563; border-style: dashed; text-decoration: line-through; }
+  .chip.empty { opacity: .45; }
+  .menu .count { margin-top: 12px; font-size: 13px; color: #6b5436; text-align: right; font-style: italic; }
+
+  /* ---------- keyboard guide ---------- */
+  .guide {
+    position: fixed; inset: 0; background: rgba(5,6,14,.75); display: none; align-items: center; justify-content: center; z-index: 10;
+  }
+  .guide.open { display: flex; }
+  .guide .card {
+    background: linear-gradient(var(--cream), var(--cream-dark)); color: var(--ink); border-radius: 14px;
+    padding: 18px 24px; width: min(92vw, 420px); box-shadow: 0 20px 40px rgba(0,0,0,.6);
+  }
+  .guide h2 { margin: 0 0 10px; font-weight: normal; letter-spacing: .25em; font-size: 15px; }
+  .guide table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .guide td { padding: 4px 0; }
+  .guide td:first-child { width: 40%; }
+  kbd { font-family: 'Courier New', monospace; background: #fff6dc; border: 1px solid #8b6b3d; border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+  .guide p { font-size: 12px; color: #6b5436; margin: 12px 0 0; }
+
+  .hint { margin-top: 26px; font-size: 12px; color: #7d89ad; letter-spacing: .08em; text-align: center; }
+  .hint a { color: #9fb0d8; cursor: pointer; text-decoration: underline; }
+
+  /* the YouTube player must exist and have a real size, but nobody needs to see it */
+  #ytbox { position: fixed; left: -10000px; top: 0; width: 320px; height: 180px; }
+
+  @media (max-width: 560px) {
+    .face { grid-template-columns: 1fr; }
+    .grille { min-height: 110px; }
+  }
+</style>
+</head>
+<body>
+
+<h1 class="title">Coast to Coast <b>AM</b> &middot; late night radio</h1>
+
+<div class="radio" id="radio">
+  <div class="osd" id="osd"></div>
+  <div class="face">
+    <div class="grille"><div class="pulse"></div><div class="badge">NIGHTWAVE</div></div>
+    <div class="right">
+      <div class="dial" id="dial">
+        <div class="band" id="band"></div>
+        <div class="marks" id="marks"></div>
+        <div class="needle" id="needle"></div>
+        <div class="label">AM &nbsp;KILOCYCLES &nbsp;<b>&#9679;</b></div>
+      </div>
+      <div class="display">
+        <div class="row1"><span id="dispTitle">-- OFF --</span></div>
+        <div class="row2"><span id="dispInfo">&nbsp;</span><span id="dispTime">&nbsp;</span></div>
+        <input type="range" class="seek" id="seek" min="0" max="1" step="1" value="0" disabled>
+      </div>
+      <div class="controls-top">
+        <div class="knob-wrap"><div class="knob" id="knobVol" title="Volume (scroll)"></div><div>VOLUME</div></div>
+        <div class="lamp">
+          <i></i><span id="lampText">ON AIR</span>
+          <div class="modesw" id="modeSw" title="LIVE / TAPE (L)"><span>LIVE</span><b></b><span>TAPE</span></div>
+        </div>
+        <div class="knob-wrap"><div class="knob" id="knobTune" title="Tune (scroll)"></div><div>TUNING</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="buttons">
+    <button class="btn power" id="btnPower">POWER</button>
+    <button class="btn" id="btnPrev">&#9664; TUNE</button>
+    <button class="btn" id="btnNext">TUNE &#9654;</button>
+    <button class="btn" id="btnVolDn">VOL &minus;</button>
+    <button class="btn" id="btnVolUp">VOL +</button>
+    <button class="btn" id="btnMenu">MENU</button>
+  </div>
+</div>
+
+<div class="menu" id="menu">
+  <h2>TOPICS <span><a data-all="cat">All</a> | <a data-none="cat">None</a></span></h2>
+  <div class="chips" id="chipsCat"></div>
+  <h2>YEARS <span><a data-all="year">All</a> | <a data-none="year">None</a></span></h2>
+  <div class="chips" id="chipsYear"></div>
+  <h2>HOSTS <span><a data-all="host">All</a> | <a data-none="host">None</a></span></h2>
+  <div class="chips" id="chipsHost"></div>
+  <div class="count" id="count"></div>
+</div>
+
+<div class="guide" id="guide">
+  <div class="card">
+    <h2>KEYBOARD CONTROLS</h2>
+    <table>
+      <tr><td><kbd>Space</kbd> / <kbd>P</kbd></td><td>Power on / off</td></tr>
+      <tr><td><kbd>&rarr;</kbd> / <kbd>&uarr;</kbd></td><td>Tune to next broadcast</td></tr>
+      <tr><td><kbd>&larr;</kbd> / <kbd>&darr;</kbd></td><td>Tune to previous broadcast</td></tr>
+      <tr><td><kbd>+</kbd> / <kbd>&minus;</kbd></td><td>Volume up / down</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Open / close the menu</td></tr>
+      <tr><td><kbd>L</kbd></td><td>Switch LIVE / TAPE mode</td></tr>
+      <tr><td><kbd>H</kbd></td><td>This guide</td></tr>
+    </table>
+    <p>Press <kbd>H</kbd> or <kbd>Esc</kbd> to close this guide.</p>
+  </div>
+</div>
+
+<div class="hint">Press <kbd>H</kbd> for keyboard controls &middot; <a id="hintMenu">filters</a></div>
+<div id="ytbox"><div id="ytplayer"></div></div>
+<audio id="audio" preload="auto"></audio>
+
+<script>
+/* =====================================================================
+   PLAYLIST — add your broadcasts here.
+
+   Each entry is either a YouTube upload or an audio file:
+     yt:   the 11-character YouTube ID (the part after "watch?v=")
+     file: a path next to this page (e.g. 'episodes/1997-03-13.mp3')
+           or a full URL to an .mp3 / .ogg / .m4a
+
+   Optional fields (used by the MENU filters and the display):
+     title: what the display shows          date: 'YYYY-MM-DD'
+     host:  'Art Bell', 'George Noory', ... tags: list of topic keys below
+
+   Example lines (remove the // and fill in real values):
+   ===================================================================== */
+const EPISODES = [
+  // { yt: 'XXXXXXXXXXX', title: 'Open Lines', date: '1997-03-13', host: 'Art Bell', tags: ['open', 'ufo'] },
+  // { file: 'episodes/1996-10-31.mp3', title: 'Ghost to Ghost', date: '1996-10-31', host: 'Art Bell', tags: ['paranormal', 'open'] },
+
+  /* YouTube uploads (found by web search; dead or non-embeddable ones are skipped automatically) */
+  { yt: 'qFqGy1MZul4', title: 'John Lear & Bob Lazar on Area 51',                 date: '1992-12-12', host: 'Art Bell', tags: ['ufo'] },
+  { yt: 'FqIaRSbh6Ss', title: 'Classic Art Bell Night',                           date: '1993-10-30', host: 'Art Bell' },
+  { yt: '-xu3XwO2tIY', title: 'Alien Hotline',                                    date: '1995-08-25', host: 'Art Bell', tags: ['ufo', 'open'] },
+  { yt: 'hARXPZ2I4CA', title: 'From Area 51 Cover-Ups to Total Grid Failure',     date: '1996-07-02', host: 'Art Bell', tags: ['ufo', 'conspiracy'] },
+  { yt: 'PEfUyjaRuj0', title: "New Year's Open Lines",                            date: '1997-01-01', host: 'Art Bell', tags: ['open'] },
+  { yt: 'nFfNw_czy8I', title: 'Men in Black, Talking Pets & Jim Dilettoso',       date: '1997-07-28', host: 'Art Bell', tags: ['ufo', 'open'] },
+  { yt: '9RCifBzMaog', title: 'Open Lines: Men in Black & Time Travelers',        date: '1997-08-08', host: 'Art Bell', tags: ['time', 'ufo', 'open'] },
+  { yt: 'PUhfy0weubs', title: "Best of Open Lines (Mel's Hole)",                  date: '1997-08-29', host: 'Art Bell', tags: ['open', 'paranormal'] },
+  { yt: 'jK6xkOizAbU', title: 'The Area 51 Caller',                               date: '1997-09-11', host: 'Art Bell', tags: ['ufo', 'open'] },
+  { yt: 'x8fzxi-ClzM', title: 'Ghost to Ghost AM',                                date: '1997-10-31', host: 'Art Bell', tags: ['paranormal', 'open'] },
+  { yt: 'HzMbfLXEUCs', title: 'Robert Anton Wilson, then Open Lines with Ed Dames', date: '1997',     host: 'Art Bell', tags: ['conspiracy', 'open'] },
+  { yt: 'hRXVqjugIl4', title: 'The 1997 Call That Predicted Everything',          date: '1997',       host: 'Art Bell', tags: ['open'] },
+  { yt: 'Qxz4PWlw-3Y', title: "Brad Steiger's Scariest Stories",                  date: '2000-04',    host: 'Art Bell', tags: ['paranormal'] },
+  { yt: 'sSUwzM4-El4', title: 'Elizabeth Clare Prophet (two full broadcasts)',    host: 'Art Bell', tags: ['spirit'] },
+  { yt: 'WttsQMWeMH8', title: 'Real Aliens Open Lines',                           host: 'Art Bell', tags: ['ufo', 'open'] },
+  { yt: 'ul_ZwLEsvdk', title: 'Time Traveler Open Lines',                         host: 'Art Bell', tags: ['time', 'open'] },
+  { yt: '_4_Vtteeg2w', title: 'Secret Societies Open Lines',                      host: 'Art Bell', tags: ['conspiracy', 'open'] },
+  { yt: 'Pi8g1408oPI', title: 'Phantom Hitchhikers & Highway Ghosts',             host: 'Art Bell', tags: ['paranormal'] },
+];
+
+/* Topic keys for "tags". Entries with no tags go under OTHER. */
+const CATEGORIES = [
+  { key: 'ufo',        label: 'UFOs & Aliens' },
+  { key: 'paranormal', label: 'Ghosts & Paranormal' },
+  { key: 'cryptids',   label: 'Bigfoot & Cryptids' },
+  { key: 'conspiracy', label: 'Conspiracies' },
+  { key: 'ancient',    label: 'Ancient Mysteries' },
+  { key: 'earth',      label: 'Earth Changes & Prophecy' },
+  { key: 'time',       label: 'Time Travel' },
+  { key: 'science',    label: 'Science & Future' },
+  { key: 'spirit',     label: 'Spirituality & Afterlife' },
+  { key: 'open',       label: 'Open Lines' },
+  { key: 'other',      label: 'Other' },
+];
+
+const STATION_KHZ      = 1070;     /* where the needle rests */
+const DEFAULT_DURATION = 3 * 3600; /* assumed length (s) until the real one is known */
+const START_TIMEOUT_MS = 20000;    /* give up on a broadcast that never starts */
+
+/* ===================================================================== */
+
+const $ = (id) => document.getElementById(id);
+const radioEl = $('radio');
+
+function keyOf(ep)  { return ep.yt ? 'yt:' + ep.yt : 'file:' + ep.file; }
+function tagsOf(ep) { return (ep.tags && ep.tags.length) ? ep.tags : ['other']; }
+function yearOf(ep) { return ep.date ? ep.date.slice(0, 4) : '?'; }
+function hostOf(ep) { return ep.host || 'Unknown'; }
+
+/* ---------- saved settings (try/catch: storage can be unavailable) ---------- */
+function loadJSON(k, def) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } }
+function saveJSON(k, v)   { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+/* what is switched OFF in the menu, so newly added topics/years start ON */
+const off = loadJSON('c2c_off', { cat: [], year: [], host: [] });
+let volume = loadJSON('c2c_volume', 60);
+const durations = loadJSON('c2c_durations', {}); /* learned lengths, by key */
+const broken = new Set();                         /* failed this session */
+
+/* ---------- filtering ---------- */
+function episodeAllowed(ep) {
+  if (broken.has(keyOf(ep))) return false;
+  if (off.year.includes(yearOf(ep))) return false;
+  if (off.host.includes(hostOf(ep))) return false;
+  return tagsOf(ep).some((t) => !off.cat.includes(t));
+}
+function pool() { return EPISODES.filter(episodeAllowed); }
+function durationOf(ep) { return durations[keyOf(ep)] || DEFAULT_DURATION; }
+
+/* ---------- modes ----------
+   LIVE: every station is already on the air, each on its own clock.
+         Tuning in drops you wherever its broadcast is right now; no seeking.
+         When a broadcast ends, the station airs it again from the start.
+   TAPE: tuning starts a broadcast from the beginning, with a seekbar.
+         When it ends, the radio moves on to the next station. */
+let mode = loadJSON('c2c_mode', 'live');
+
+/* each station gets a fixed, made-up "air time" offset from its key,
+   so two stations are never at the same point of their broadcasts */
+function phaseOf(ep) {
+  const s = keyOf(ep);
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h % 100000;
+}
+function liveOffset(ep, dur) { return (Date.now() / 1000 + phaseOf(ep)) % dur; }
+function startOffset(ep)     { return mode === 'live' ? liveOffset(ep, durationOf(ep)) : 0; }
+
+/* the station the dial was left on (any mode) */
+function saveStation(ep) { saveJSON('c2c_station', keyOf(ep)); }
+function savedStation() {
+  const key = loadJSON('c2c_station', null);
+  const ep = key && EPISODES.find((e) => keyOf(e) === key);
+  if (ep && episodeAllowed(ep)) return ep;
+  return ep ? neighbour(ep, 1) : (pool()[0] || null);
+}
+function neighbour(ep, step) {
+  const p = pool();
+  if (!p.length) return null;
+  let i = ep ? p.findIndex((e) => keyOf(e) === keyOf(ep)) : -1;
+  if (i >= 0) return p[(i + step + p.length) % p.length];
+  if (!ep) return p[0];
+  /* ep itself is not allowed any more (broken or filtered): go by playlist order */
+  const full = EPISODES.indexOf(ep);
+  if (step > 0) return p.find((e) => EPISODES.indexOf(e) > full) || p[0];
+  return p.filter((e) => EPISODES.indexOf(e) < full).pop() || p[p.length - 1];
+}
+
+/* ---------- sound effects: static and clicks, made with Web Audio ---------- */
+let actx = null, staticGain = null;
+function audioInit() {
+  if (actx) return;
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    const len = actx.sampleRate * 2;
+    const buf = actx.createBuffer(1, len, actx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      /* white noise with the odd crackle, like AM between stations */
+      d[i] = (Math.random() * 2 - 1) * 0.6 + (Math.random() < 0.0008 ? (Math.random() * 2 - 1) : 0);
+    }
+    const src = actx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    const band = actx.createBiquadFilter();
+    band.type = 'bandpass'; band.frequency.value = 1800; band.Q.value = 0.6;
+    staticGain = actx.createGain(); staticGain.gain.value = 0;
+    src.connect(band); band.connect(staticGain); staticGain.connect(actx.destination);
+    src.start();
+  } catch (e) { actx = null; }
+}
+function staticLevel(level) {
+  if (!actx || !staticGain) return;
+  const v = level * (volume / 100) * 0.35;
+  staticGain.gain.cancelScheduledValues(actx.currentTime);
+  staticGain.gain.setTargetAtTime(v, actx.currentTime, 0.08);
+}
+function click() {
+  if (!actx) return;
+  try {
+    const t = actx.currentTime;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.05);
+    g.gain.setValueAtTime(0.08 * Math.max(volume, 20) / 100, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.07);
+  } catch (e) {}
+}
+
+/* ---------- dial drawing ---------- */
+const BAND_MIN = 530, BAND_MAX = 1710;
+function khzToPct(k) { return 6 + 88 * (k - BAND_MIN) / (BAND_MAX - BAND_MIN); }
+(function drawDial() {
+  const band = $('band');
+  for (let k = 550; k <= 1700; k += 50) {
+    const t = document.createElement('div');
+    t.className = 'tick';
+    t.style.left = ((k - BAND_MIN) / (BAND_MAX - BAND_MIN) * 100) + '%';
+    t.style.height = (k % 100 === 0) ? '14px' : '7px';
+    band.appendChild(t);
+  }
+  [60, 70, 80, 100, 120, 140, 160].forEach((n) => {
+    const el = document.createElement('div');
+    el.className = 'num'; el.textContent = n;
+    el.style.left = ((n * 10 - BAND_MIN) / (BAND_MAX - BAND_MIN) * 100) + '%';
+    band.appendChild(el);
+  });
+  $('needle').style.left = khzToPct(STATION_KHZ) + '%';
+})();
+/* each broadcast on the air gets its own spot on the dial, in playlist order */
+const DIAL_LO = 560, DIAL_HI = 1680;
+function khzOf(i, n) {
+  if (n <= 1) return STATION_KHZ;
+  return Math.round((DIAL_LO + (DIAL_HI - DIAL_LO) * i / (n - 1)) / 10) * 10;
+}
+function drawMarks() {
+  const box = $('marks');
+  box.innerHTML = '';
+  const p = pool();
+  p.forEach((ep, i) => {
+    const m = document.createElement('div');
+    m.className = 'mark' + (current && keyOf(ep) === keyOf(current) ? ' here' : '');
+    m.style.left = ((khzOf(i, p.length) - BAND_MIN) / (BAND_MAX - BAND_MIN) * 100) + '%';
+    m.title = 'AM ' + khzOf(i, p.length) + (ep.title ? ' — ' + ep.title : '');
+    m.onclick = () => {
+      if (!powered || (current && keyOf(ep) === keyOf(current))) return;
+      click();
+      tuneTo(ep, startOffset(ep), true);
+    };
+    box.appendChild(m);
+  });
+}
+/* move needle + knob to ep's spot; returns its frequency and position */
+function setNeedle(ep) {
+  const p = pool();
+  const i = p.findIndex((e) => keyOf(e) === keyOf(ep));
+  drawMarks();
+  if (i < 0) return null;
+  const k = khzOf(i, p.length);
+  $('needle').style.left = khzToPct(k) + '%';
+  const angle = p.length > 1 ? -135 + 270 * i / (p.length - 1) : 0;
+  $('knobTune').style.transform = 'rotate(' + angle + 'deg)';
+  return { khz: k, pos: i + 1, total: p.length };
+}
+
+/* ---------- display + on-screen messages ---------- */
+function fmtTime(s) {
+  s = Math.max(0, Math.floor(s));
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+  return h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0');
+}
+let titleNow = '';
+function setTitle(text) {
+  titleNow = text;
+  const span = $('dispTitle');
+  span.classList.remove('scroll');
+  span.textContent = text;
+  requestAnimationFrame(() => {
+    const box = span.parentElement.clientWidth, w = span.scrollWidth;
+    if (w > box) {
+      span.textContent = text + '   •   ' + text + '   •   ';
+      span.style.setProperty('--marq-dist', '-' + (span.scrollWidth / 2) + 'px');
+      span.style.setProperty('--marq', (w / 30) + 's');
+      span.classList.add('scroll');
+    }
+  });
+}
+function setInfo(text) { $('dispInfo').textContent = text || ' '; }
+let osdTimer = 0;
+function osd(text) {
+  const el = $('osd');
+  el.textContent = text; el.classList.add('show');
+  clearTimeout(osdTimer); osdTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+function pressFx(id) { const b = $(id); b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 120); }
+
+/* ---------- players: YouTube (hidden) and <audio> ---------- */
+const audio = $('audio');
+let yt = null, ytReady = false, ytQueued = null;
+let powered = false, current = null, kind = null, started = false;
+let loadSeq = 0, startTimer = 0, pendingOffset = 0;
+
+window.onYouTubeIframeAPIReady = function () {
+  yt = new YT.Player('ytplayer', {
+    width: 320, height: 180,
+    playerVars: { controls: 0, disablekb: 1, playsinline: 1, rel: 0, iv_load_policy: 3, origin: location.origin },
+    events: {
+      onReady: () => { ytReady = true; if (ytQueued) { const q = ytQueued; ytQueued = null; q(); } },
+      onStateChange: (e) => {
+        if (kind !== 'yt') return;
+        if (e.data === YT.PlayerState.PLAYING) onStarted(yt.getDuration());
+        if (e.data === YT.PlayerState.ENDED) onEnded();
+      },
+      onError: () => { if (kind === 'yt') onFailed('YouTube error'); }
+    }
+  });
+};
+(function loadYouTubeApi() {
+  if (location.protocol === 'file:') return; /* YouTube refuses pages opened as files */
+  const s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(s);
+})();
+
+audio.addEventListener('loadedmetadata', () => {
+  if (kind !== 'audio') return;
+  /* LIVE: the real length is known here already, so start at the right spot */
+  const off = (mode === 'live' && current) ? liveOffset(current, audio.duration) : pendingOffset;
+  try { audio.currentTime = Math.min(off, Math.max(0, audio.duration - 1)); } catch (e) {}
+});
+audio.addEventListener('playing', () => { if (kind === 'audio') onStarted(audio.duration); });
+audio.addEventListener('ended',   () => { if (kind === 'audio') onEnded(); });
+audio.addEventListener('error',   () => { if (kind === 'audio' && audio.getAttribute('src')) onFailed('audio error'); });
+
+function applyVolume() {
+  audio.volume = volume / 100;
+  if (yt && ytReady) { try { yt.setVolume(volume); if (volume === 0) yt.mute(); else yt.unMute(); } catch (e) {} }
+  $('knobVol').style.transform = 'rotate(' + (-135 + volume * 2.7) + 'deg)';
+  if (powered && !started) staticLevel(0.5);
+}
+function stopPlayers() {
+  clearTimeout(startTimer);
+  kind = null; started = false;
+  try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {}
+  if (yt && ytReady) { try { yt.stopVideo(); } catch (e) {} }
+  radioEl.classList.remove('playing');
+}
+
+function play(ep, offset) {
+  stopPlayers();
+  current = ep; started = false; pendingOffset = offset;
+  const seq = ++loadSeq;
+  staticLevel(0.5);
+  setTitle(ep.title || (ep.yt ? 'YouTube ' + ep.yt : ep.file.split('/').pop()));
+  const p = pool(), pos = p.findIndex((e) => keyOf(e) === keyOf(ep)) + 1;
+  setInfo([pos ? pos + '/' + p.length : '', ep.date, ep.host].filter(Boolean).join(' · '));
+  $('dispTime').textContent = 'tuning…';
+  startTimer = setTimeout(() => { if (seq === loadSeq && !started) onFailed('did not start'); }, START_TIMEOUT_MS);
+
+  if (ep.yt) {
+    kind = 'yt';
+    if (location.protocol === 'file:') { onFailed('open with radio.sh for YouTube'); return; }
+    const go = () => { if (seq !== loadSeq) return; applyVolume(); yt.loadVideoById({ videoId: ep.yt, startSeconds: Math.floor(offset) }); };
+    if (ytReady) go(); else ytQueued = go;
+  } else {
+    kind = 'audio';
+    audio.src = ep.file;
+    applyVolume();
+    audio.play().catch(() => {});
+  }
+}
+
+function onStarted(dur) {
+  if (started || !current) return;
+  started = true;
+  clearTimeout(startTimer);
+  if (dur && isFinite(dur) && dur > 0) {
+    $('seek').max = Math.floor(dur); /* seekbar range right away, not on the next tick */
+    const guessed = !durations[keyOf(current)];
+    durations[keyOf(current)] = Math.round(dur);
+    saveJSON('c2c_durations', durations);
+    /* LIVE: the start point was worked out from a guessed length;
+       now that the real one is known, jump to where the station really is */
+    if (mode === 'live' && guessed) seekTo(liveOffset(current, dur));
+  }
+  staticLevel(0);
+  radioEl.classList.add('playing');
+  if (kind === 'yt' && !current.title) { try { const t = yt.getVideoData().title; if (t) setTitle(t); } catch (e) {} }
+}
+function onEnded() {
+  if (mode === 'live') { tuneTo(current, 0, true); return; } /* the station airs it again */
+  const next = neighbour(current, 1);
+  if (!next) return;
+  tuneTo(next, 0, true);
+}
+function onFailed(why) {
+  console.warn('[radio] skipping', current && keyOf(current), '-', why);
+  if (current) broken.add(keyOf(current));
+  const next = neighbour(current, 1);
+  if (!next) { noSignal(); return; }
+  tuneTo(next, startOffset(next), true);
+}
+function seekTo(sec) {
+  pendingOffset = sec;
+  if (kind === 'audio') { try { audio.currentTime = sec; } catch (e) {} }
+  else if (kind === 'yt' && yt && ytReady) { try { yt.seekTo(sec, true); } catch (e) {} }
+}
+function noSignal() {
+  stopPlayers(); current = null;
+  staticLevel(0.5);
+  setTitle(EPISODES.length ? 'NO SIGNAL — check the MENU filters' : 'NO SIGNAL — add broadcasts to the playlist');
+  setInfo(''); $('dispTime').textContent = '';
+}
+
+/* static + needle wobble, then the broadcast */
+let tuneTimer = 0;
+function tuneTo(ep, offset, withStatic) {
+  clearTimeout(tuneTimer);
+  stopPlayers();
+  staticLevel(0.8);
+  current = ep;
+  saveStation(ep);
+  const spot = setNeedle(ep);
+  setTitle(spot ? '~~~ AM ' + spot.khz + ' ~~~' : '~~~ ~~ ~~~~ ~');
+  setInfo(''); $('dispTime').textContent = '';
+  tuneTimer = setTimeout(() => { if (powered) play(ep, offset); }, withStatic ? 900 : 300);
+}
+
+/* ---------- controls ---------- */
+function powerToggle() {
+  audioInit();
+  if (actx && actx.state === 'suspended') actx.resume();
+  powered = !powered;
+  click();
+  radioEl.classList.toggle('on', powered);
+  if (!powered) {
+    clearTimeout(tuneTimer);
+    stopPlayers(); staticLevel(0); current = null;
+    setTitle('-- OFF --'); setInfo(''); $('dispTime').textContent = '';
+    return;
+  }
+  const ep = savedStation();
+  if (!ep) { noSignal(); return; }
+  tuneTo(ep, startOffset(ep), true);
+}
+function tuneStep(step) {
+  if (!powered) return;
+  click();
+  const next = neighbour(current, step);
+  if (!next) { noSignal(); return; }
+  tuneTo(next, startOffset(next), true);
+}
+function setMode(m) {
+  mode = m;
+  saveJSON('c2c_mode', mode);
+  radioEl.classList.toggle('tape', mode === 'tape');
+  $('lampText').textContent = mode === 'live' ? 'ON AIR' : 'TAPE';
+  /* TAPE keeps playing from where you are; LIVE jumps to where the station is now */
+  if (mode === 'live' && powered && current) tuneTo(current, startOffset(current), true);
+}
+function volStep(step) {
+  volume = Math.max(0, Math.min(100, volume + step * 10));
+  saveJSON('c2c_volume', volume);
+  click(); applyVolume();
+  showVolume();
+}
+function showVolume() {
+  const bars = Math.round(volume / 10);
+  osd('VOL ' + '▮'.repeat(bars) + '▯'.repeat(10 - bars));
+}
+
+/* ---------- turning the knobs with the mouse / a finger ----------
+   Grab a knob and move around it: the knob follows the pointer's angle
+   around its centre, between -135 and +135 degrees. */
+function pointerAngle(el, e) {
+  const r = el.getBoundingClientRect();
+  return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
+}
+function makeTurnable(el, startAngle, onTurn, onRelease) {
+  let last = null, angle = 0, travelled = 0;
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    el.classList.add('dragging');
+    last = pointerAngle(el, e); angle = startAngle(); travelled = 0;
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (last === null) return;
+    const a = pointerAngle(el, e);
+    let d = a - last;
+    if (d > 180) d -= 360;
+    if (d < -180) d += 360;
+    last = a;
+    travelled += Math.abs(d);
+    if (travelled < 4) return; /* ignore tiny jitter, so a click stays a click */
+    angle = Math.max(-135, Math.min(135, angle + d));
+    onTurn(angle);
+  });
+  const end = () => {
+    if (last === null) return;
+    last = null;
+    el.classList.remove('dragging');
+    el.justTurned = travelled >= 4;
+    if (el.justTurned) onRelease(angle);
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
+
+/* volume: -135deg = 0%, +135deg = 100% */
+makeTurnable($('knobVol'),
+  () => -135 + volume * 2.7,
+  (angle) => {
+    const before = Math.floor(volume / 10);
+    volume = Math.round((angle + 135) / 2.7);
+    if (Math.floor(volume / 10) !== before) click(); /* little detent every 10% */
+    applyVolume(); showVolume();
+  },
+  () => { saveJSON('c2c_volume', volume); });
+
+/* tuning: the knob's range covers all stations on the dial, left to right */
+let tuneDrag = null;
+makeTurnable($('knobTune'),
+  () => {
+    const p = pool(), i = current ? p.findIndex((e) => keyOf(e) === keyOf(current)) : -1;
+    tuneDrag = { title: titleNow, last: i };
+    return (p.length > 1 && i >= 0) ? -135 + 270 * i / (p.length - 1) : 0;
+  },
+  (angle) => {
+    const p = pool();
+    if (!powered || p.length < 2) return;
+    $('knobTune').style.transform = 'rotate(' + angle + 'deg)';
+    $('dial').classList.add('dragging');
+    const f = (angle + 135) / 270 * (p.length - 1);         /* fractional station index */
+    const khz = DIAL_LO + (DIAL_HI - DIAL_LO) * f / (p.length - 1);
+    $('needle').style.left = khzToPct(khz) + '%';
+    const near = Math.round(f);
+    if (near !== tuneDrag.last) { tuneDrag.last = near; click(); } /* passing a station */
+    staticLevel(0.15 + 1.3 * Math.abs(f - near));            /* louder between stations */
+    setTitle('~~~ AM ' + Math.round(khz / 10) * 10 + ' ~~~');
+  },
+  (angle) => {
+    $('dial').classList.remove('dragging');
+    const p = pool();
+    if (!powered || p.length < 2) return;
+    const target = p[Math.round((angle + 135) / 270 * (p.length - 1))];
+    if (current && keyOf(target) === keyOf(current)) {
+      /* landed back on the same station: snap back, nothing else changes */
+      setNeedle(current);
+      setTitle(tuneDrag.title);
+      staticLevel(started ? 0 : 0.5);
+      return;
+    }
+    tuneTo(target, startOffset(target), true);
+  });
+
+/* drop focus after a click, so Space doesn't also "press" the last clicked button */
+document.querySelectorAll('.btn').forEach((b) => b.addEventListener('click', () => b.blur()));
+$('btnPower').onclick = powerToggle;
+$('btnNext').onclick = () => tuneStep(1);
+$('btnPrev').onclick = () => tuneStep(-1);
+$('btnVolUp').onclick = () => volStep(1);
+$('btnVolDn').onclick = () => volStep(-1);
+$('btnMenu').onclick = () => { click(); toggleMenu(); };
+$('hintMenu').onclick = () => toggleMenu();
+$('knobVol').addEventListener('wheel', (e) => { e.preventDefault(); volStep(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+$('knobTune').addEventListener('wheel', (e) => { e.preventDefault(); tuneStep(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+/* a plain click still steps; skip the click that ends a turn */
+$('knobVol').onclick = () => { if ($('knobVol').justTurned) { $('knobVol').justTurned = false; return; } volStep(1); };
+$('knobTune').onclick = () => { if ($('knobTune').justTurned) { $('knobTune').justTurned = false; return; } tuneStep(1); };
+
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if (k === 'Escape') { $('guide').classList.remove('open'); return; }
+  if (k === 'h' || k === 'H') { $('guide').classList.toggle('open'); return; }
+  if ($('guide').classList.contains('open')) return;
+  if (k === ' ' || k === 'p' || k === 'P') { e.preventDefault(); pressFx('btnPower'); powerToggle(); }
+  else if (k === 'ArrowRight' || k === 'ArrowUp')  { e.preventDefault(); pressFx('btnNext'); tuneStep(1); }
+  else if (k === 'ArrowLeft' || k === 'ArrowDown') { e.preventDefault(); pressFx('btnPrev'); tuneStep(-1); }
+  else if (k === '+' || k === '=') { pressFx('btnVolUp'); volStep(1); }
+  else if (k === '-' || k === '_') { pressFx('btnVolDn'); volStep(-1); }
+  else if (k === 'm' || k === 'M') { pressFx('btnMenu'); toggleMenu(); }
+  else if (k === 'l' || k === 'L') { click(); setMode(mode === 'live' ? 'tape' : 'live'); }
+});
+$('guide').addEventListener('click', (e) => { if (e.target === $('guide')) $('guide').classList.remove('open'); });
+
+$('modeSw').onclick = () => { click(); setMode(mode === 'live' ? 'tape' : 'live'); };
+
+/* elapsed time on the display, and the seekbar (TAPE) */
+const seek = $('seek');
+let seeking = false;
+setInterval(() => {
+  if (!powered || !started || !current) { seek.disabled = true; return; }
+  let t = 0, d = 0;
+  if (kind === 'audio') { t = audio.currentTime; d = audio.duration; }
+  else if (kind === 'yt' && yt && ytReady) { try { t = yt.getCurrentTime(); d = yt.getDuration(); } catch (e) {} }
+  const known = d && isFinite(d);
+  seek.disabled = !known;
+  if (seeking) return; /* don't fight the hand on the seekbar */
+  $('dispTime').textContent = fmtTime(t) + (known ? ' / ' + fmtTime(d) : '');
+  if (known) { seek.max = Math.floor(d); seek.value = Math.floor(t); }
+}, 1000);
+seek.addEventListener('input', () => {   /* while dragging: preview the time */
+  seeking = true;
+  $('dispTime').textContent = fmtTime(+seek.value) + ' / ' + fmtTime(+seek.max);
+});
+seek.addEventListener('change', () => {  /* on release: jump there */
+  seeking = false;
+  if (mode === 'tape' && started) seekTo(+seek.value);
+  seek.blur();
+});
+
+/* ---------- menu (filters) ---------- */
+function toggleMenu() { $('menu').classList.toggle('open'); buildMenu(); }
+function uniqueSorted(list) { return Array.from(new Set(list)).sort(); }
+function buildChips(boxId, group, items) {
+  const box = $(boxId);
+  box.innerHTML = '';
+  items.forEach(({ value, label, n }) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (off[group].includes(value) ? ' off' : '') + (n === 0 ? ' empty' : '');
+    b.textContent = label + (n !== undefined ? ' (' + n + ')' : '');
+    b.onclick = () => {
+      const i = off[group].indexOf(value);
+      if (i >= 0) off[group].splice(i, 1); else off[group].push(value);
+      filtersChanged();
+    };
+    box.appendChild(b);
+  });
+}
+function buildMenu() {
+  buildChips('chipsCat', 'cat', CATEGORIES.map((c) => ({
+    value: c.key, label: c.label, n: EPISODES.filter((ep) => tagsOf(ep).includes(c.key)).length
+  })));
+  buildChips('chipsYear', 'year', uniqueSorted(EPISODES.map(yearOf)).map((y) => ({
+    value: y, label: y, n: EPISODES.filter((ep) => yearOf(ep) === y).length
+  })));
+  buildChips('chipsHost', 'host', uniqueSorted(EPISODES.map(hostOf)).map((h) => ({
+    value: h, label: h, n: EPISODES.filter((ep) => hostOf(ep) === h).length
+  })));
+  const n = pool().length;
+  $('count').textContent = EPISODES.length
+    ? n + ' of ' + EPISODES.length + ' broadcasts on air'
+    : 'The playlist is empty — add broadcasts at the top of index.html';
+}
+function allValues(group) {
+  if (group === 'cat')  return CATEGORIES.map((c) => c.key);
+  if (group === 'year') return uniqueSorted(EPISODES.map(yearOf));
+  return uniqueSorted(EPISODES.map(hostOf));
+}
+document.querySelectorAll('[data-all]').forEach((a) => a.onclick = () => { off[a.dataset.all] = []; filtersChanged(); });
+document.querySelectorAll('[data-none]').forEach((a) => a.onclick = () => { off[a.dataset.none] = allValues(a.dataset.none); filtersChanged(); });
+
+let retuneTimer = 0;
+function filtersChanged() {
+  saveJSON('c2c_off', off);
+  buildMenu();
+  /* the stations on the dial changed: redraw marks and move the needle */
+  if (current && episodeAllowed(current)) setNeedle(current); else drawMarks();
+  if (!powered) return;
+  /* keep listening if the current broadcast still passes the filters */
+  if (current && episodeAllowed(current)) return;
+  clearTimeout(retuneTimer);
+  retuneTimer = setTimeout(() => {
+    const ep = current ? neighbour(current, 1) : pool()[0];
+    if (!ep) { noSignal(); return; }
+    tuneTo(ep, startOffset(ep), true);
+  }, 400);
+}
+
+applyVolume();
+buildMenu();
+/* show where the dial was left last time, even before power-on */
+(function () {
+  const ep = savedStation();
+  if (ep) setNeedle(ep); else drawMarks();
+})();
+setMode(mode);
+if (location.protocol === 'file:') setInfo('open with radio.sh for YouTube');
+</script>
+</body>
+</html>
